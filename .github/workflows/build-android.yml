@@ -1,0 +1,131 @@
+# Fork 专用：自动构建「带差分宇宙」的三月七小助手安卓 APK
+#
+# 放到 fork 仓库的 .github/workflows/build-android.yml
+# 不需要官方任何私有 secrets。推代码 / 手动触发即产出可安装的 debug APK。
+#
+# 产物：
+#   m7a-diffuniverse-debug.apk   —— 可直接安装（debug 签名）
+#   m7a-device-service.jar       —— 设备服务（调试用）
+
+name: Build Android (DiffUniverse fork)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: android-fork-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - uses: astral-sh/setup-uv@v8.1.0
+        with:
+          version: '0.13.0'
+
+      - name: Set up Android SDK components
+        id: sdk
+        working-directory: Android
+        run: |
+          platform=$(sed -n 's/^m7a\.androidPlatform=//p' gradle.properties)
+          build_tools=$(sed -n 's/^m7a\.buildTools=//p' gradle.properties)
+          ndk=$(sed -n 's/^m7a\.ndk=//p' gradle.properties)
+          cmake=$(sed -n 's/^m7a\.cmake=//p' gradle.properties)
+          tools_dir="$ANDROID_HOME/build-tools/$build_tools"
+          missing=()
+          [[ -f "$ANDROID_HOME/platforms/$platform/android.jar" ]] || missing+=("platforms;$platform")
+          [[ -f "$tools_dir/lib/d8.jar" ]] || missing+=("build-tools;$build_tools")
+          [[ -f "$ANDROID_HOME/ndk/$ndk/source.properties" ]] || missing+=("ndk;$ndk")
+          [[ -x "$ANDROID_HOME/cmake/$cmake/bin/cmake" ]] || missing+=("cmake;$cmake")
+          if (( ${#missing[@]} > 0 )); then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${missing[@]}"
+          fi
+          echo "tools=$tools_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Install Python and build arm64 wheels
+        working-directory: Android
+        run: |
+          uv python install 3.14.8
+          python=$(uv python find --no-project 3.14.8)
+          echo "PYTHON_BIN=$python" >> "$GITHUB_ENV"
+          "$python" app/prepare_wheels.py app/build/wheelhouse
+
+      - name: Generate touch_720 assets for Divergent Universe
+        run: |
+          # 现场把 PC 素材缩放为 720p，不依赖外部脚本路径。
+          python3 - <<'PY'
+          from pathlib import Path
+          try:
+              import cv2
+          except ImportError:
+              print("::warning::未装 opencv，跳过素材生成；请确认 assets/touch_720 已提交")
+              raise SystemExit(0)
+          src_root, dst_root = Path("assets/images"), Path("assets/touch_720/images")
+          subdirs = ["screen/divergent_universe", "screen/universe", "zh_CN/base", "share/universe"]
+          for sub in subdirs:
+              sd = src_root / sub
+              if not sd.is_dir():
+                  continue
+              dd = dst_root / sub
+              dd.mkdir(parents=True, exist_ok=True)
+              for png in sd.glob("*.png"):
+                  img = cv2.imread(str(png), cv2.IMREAD_UNCHANGED)
+                  if img is None:
+                      continue
+                  scale = min(1280/1920, 720/1080)
+                  cv2.imwrite(str(dd / png.name),
+                              cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA))
+          print("touch_720 素材生成完成")
+          PY
+
+      - name: Build debug APK
+        working-directory: Android
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            --init-script ../.github/scripts/gradle-ci-repos.init.gradle \
+            '-Dorg.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8 -Djava.net.preferIPv4Stack=true' \
+            :device-service:dexJar :app:assembleDebug \
+            "-Pm7a.hostPython=$PYTHON_BIN" "-Pm7a.versionCode=1"
+
+      - name: Collect APK
+        run: |
+          apk=$(find Android/app/build -name 'app-debug.apk' -type f | head -1)
+          if [[ -z "$apk" ]]; then
+            echo '::error::未找到构建出的 app-debug.apk'
+            exit 1
+          fi
+          cp "$apk" m7a-diffuniverse-debug.apk
+          ls -lh m7a-diffuniverse-debug.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: m7a-diffuniverse-apk
+          path: |
+            m7a-diffuniverse-debug.apk
+            Android/device-service/build/outputs/m7a-device-service.jar
+          compression-level: 0
+          if-no-files-found: error
+          overwrite: true
