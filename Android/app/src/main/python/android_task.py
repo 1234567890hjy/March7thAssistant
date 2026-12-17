@@ -25,9 +25,10 @@ TASK_TARGETS = {
     "DAILY": ("tasks.touch.rewards", "run_daily_training"),
     "POWER": ("tasks.touch.power", "run_standalone"),
     "REDEEM": ("tasks.daily.redemption", "Redemption.start"),
+    "DIVERGENT": ("tasks.touch.divergent_universe", "run_standalone"),
 }
 # 单任务入口的步骤名，与 module.overview.plan 的步骤名相同。
-SINGLE_STEPS = {"DAILY": "每日实训", "POWER": "清体力", "REDEEM": "兑换码"}
+SINGLE_STEPS = {"DAILY": "每日实训", "POWER": "清体力", "REDEEM": "兑换码", "DIVERGENT": "差分宇宙"}
 PROGRESS_KEYS = ("power_plan", "last_run_timestamp", "echo_of_war_timestamp", "already_used_codes")
 # 手机上固定的配置。game_optimization_enable 只用来放行自动战斗检测。
 FIXED_SETTINGS = {
@@ -53,6 +54,9 @@ SETTING_KEYS = frozenset({
     "reward_quest_enable", "reward_srpass_enable", "reward_redemption_code_enable", "reward_message_enable",
     "redemption_code", "already_used_codes", "daily_enable", "daily_material_enable",
     "adb_game_client", "cloud_game_use_paid_time", "cloud_game_max_queue_time", "cloud_game_use_mobile_data",
+    "weekly_divergent_enable", "weekly_divergent_type",
+    "weekly_divergent_level", "weekly_divergent_stable_mode",
+    "weekly_divergent_bonus_enable",
 })
 
 
