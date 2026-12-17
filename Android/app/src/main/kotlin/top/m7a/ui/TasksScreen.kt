@@ -207,6 +207,15 @@ private fun taskBrief(task: TaskId, config: TaskConfig, catalog: () -> Catalog, 
             tr(R.string.task_redeem_codes, config.redemptionCodes.size)
         }
     )
+    TaskId.DIVERGENT -> Brief(
+        if (!config.divergentEnable) {
+            tr(R.string.task_divergent_off)
+        } else {
+            tr(R.string.task_divergent_on,
+               tr(if (config.divergentType.value == "cycle") R.string.divergent_cycle else R.string.divergent_normal),
+               config.divergentLevel)
+        }
+    )
 }
 
 private enum class CodesDialog { EDIT, USED, CLEAR }
