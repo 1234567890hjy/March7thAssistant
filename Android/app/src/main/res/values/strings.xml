@@ -9,6 +9,11 @@
     <string name="rewards">领取奖励</string>
     <string name="power">清体力</string>
     <string name="redemption">兑换码</string>
+    <string name="divergent">差分宇宙</string>
+    <string name="divergent_cycle">周期演算</string>
+    <string name="divergent_normal">普通模式</string>
+    <string name="task_divergent_off">差分宇宙未启用</string>
+    <string name="task_divergent_on">%1$s · 世界难度 %2$d</string>
     <string name="step_build_target">读取培养目标</string>
     <string name="list_separator">、</string>
     <string name="step_separator">" → "</string>
