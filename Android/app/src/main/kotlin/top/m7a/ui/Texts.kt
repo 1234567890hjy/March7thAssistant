@@ -45,6 +45,7 @@ internal val TaskId.title: Int
         TaskId.DAILY -> R.string.daily
         TaskId.POWER -> R.string.power
         TaskId.REDEEM -> R.string.redemption
+        TaskId.DIVERGENT -> R.string.divergent
     }
 
 internal val TaskId.icon: ImageVector
@@ -53,6 +54,7 @@ internal val TaskId.icon: ImageVector
         TaskId.DAILY -> M7Icons.Daily
         TaskId.POWER -> M7Icons.Bolt
         TaskId.REDEEM -> M7Icons.Ticket
+        TaskId.DIVERGENT -> M7Icons.Daily
     }
 
 internal val StepId.title: Int
@@ -63,6 +65,7 @@ internal val StepId.title: Int
         StepId.POWER -> R.string.power
         StepId.REWARDS -> R.string.rewards
         StepId.DAILY -> R.string.daily
+        StepId.DIVERGENT -> R.string.divergent
     }
 
 /** 表里的步骤用界面上的名字，其余步骤用 Python 报来的原名。 */
