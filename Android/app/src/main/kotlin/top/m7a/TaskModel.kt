@@ -1,7 +1,7 @@
 package top.m7a
 
 /** 与 Windows 的入口一一对应：日常、每日实训、清体力和兑换码。 */
-enum class TaskId { ROUTINE, DAILY, POWER, REDEEM }
+enum class TaskId { ROUTINE, DAILY, POWER, REDEEM, DIVERGENT }
 
 /**
  * typeName 对应共享配置的副本类型，声明顺序与 Windows 的副本清单相同。
@@ -34,7 +34,8 @@ enum class StepId(val pythonName: String) {
     ECHO("历战余响"),
     POWER("清体力"),
     REWARDS("日常领奖"),
-    DAILY("每日实训");
+    DAILY("每日实训"),
+    DIVERGENT("差分宇宙");
 
     companion object {
         fun of(name: String): StepId? = entries.firstOrNull { it.pythonName == name }
@@ -45,6 +46,9 @@ enum class StepStatus { PENDING, RUNNING, DONE, FAILED, STOPPED, DISABLED }
 
 /** 培养目标的识别方案，value 是共享配置 build_target_scheme 的取值。 */
 enum class BuildTargetScheme(val value: String) { INSTANCE("instance"), DROP("drop") }
+
+/** 差分宇宙模式，value 与电脑版 weekly_divergent_type 一致。 */
+enum class DivergentType(val value: String) { NORMAL("normal"), CYCLE("cycle") }
 
 /**
  * 本轮的一个步骤。step 为空的是 Python 报来的其他步骤，name 是它的原名。
@@ -126,6 +130,12 @@ data class TaskConfig(
     val message: Boolean = false,
     val dailyEnable: Boolean = true,
     val synthesis: Boolean = true,
+    /** 差分宇宙设置。 */
+    val divergentEnable: Boolean = true,
+    val divergentType: DivergentType = DivergentType.CYCLE,
+    val divergentLevel: Int = 1,
+    val divergentStableMode: Boolean = true,
+    val divergentBonus: Boolean = true,
 ) {
     /** 是否都在 Windows 设置页允许的范围内。 */
     val isValid: Boolean
@@ -145,7 +155,8 @@ data class TaskConfig(
             supports.distinctBy { it.key }.size == supports.size &&
             borrowScrollTimes in 1..MAX_SCROLL_TIMES &&
             echoStartDay in 1..7 &&
-            challengeCounts.all { (type, count) -> count in 1..type.maxBatch }
+            challengeCounts.all { (type, count) -> count in 1..type.maxBatch } &&
+            divergentLevel in 1..6
 
     /** 实际使用的副本名称：已存名称不在清单里时取清单第一项。 */
     fun instanceName(type: InstanceType, catalog: Catalog): String {
@@ -283,6 +294,11 @@ fun TaskConfig.toSettings(catalog: Catalog): Map<String, Any> = linkedMapOf(
     "cloud_game_use_paid_time" to cloudPaidTime,
     "cloud_game_max_queue_time" to cloudQueueMinutes,
     "cloud_game_use_mobile_data" to cloudMobileData,
+    "weekly_divergent_enable" to divergentEnable,
+    "weekly_divergent_type" to divergentType.value,
+    "weekly_divergent_level" to divergentLevel,
+    "weekly_divergent_stable_mode" to divergentStableMode,
+    "weekly_divergent_bonus_enable" to divergentBonus,
 )
 
 /** 保存到偏好的写法。枚举存名称，读取见 [decodeTaskConfig]。 */
@@ -331,6 +347,11 @@ fun TaskConfig.encode(): String = Json.encode(
         "message" to message,
         "dailyEnable" to dailyEnable,
         "synthesis" to synthesis,
+        "divergentEnable" to divergentEnable,
+        "divergentType" to divergentType.name,
+        "divergentLevel" to divergentLevel,
+        "divergentStableMode" to divergentStableMode,
+        "divergentBonus" to divergentBonus,
     )
 )
 
@@ -421,5 +442,11 @@ internal fun decodeStoredConfig(text: String): TaskConfig? {
         message = flag("message", default.message),
         dailyEnable = flag("dailyEnable", default.dailyEnable),
         synthesis = flag("synthesis", default.synthesis),
+        divergentEnable = flag("divergentEnable", default.divergentEnable),
+        divergentType = DivergentType.entries.firstOrNull { it.name == root["divergentType"] }
+            ?: default.divergentType,
+        divergentLevel = number("divergentLevel", 1..6, default.divergentLevel),
+        divergentStableMode = flag("divergentStableMode", default.divergentStableMode),
+        divergentBonus = flag("divergentBonus", default.divergentBonus),
     )
 }
