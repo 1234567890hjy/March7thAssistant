@@ -32,6 +32,8 @@ fun plannedSteps(task: TaskId, config: TaskConfig, today: Int): List<StepResult>
         TaskId.POWER -> listOf(step(StepId.POWER, true))
         // 和电脑版工具箱一样只看填写的兑换码，不受领取奖励的开关影响。
         TaskId.REDEEM -> listOf(step(StepId.REDEMPTION, config.redemptionCodes.isNotEmpty()))
+        // 差分宇宙：周期演算/完整对局。
+        TaskId.DIVERGENT -> listOf(step(StepId.DIVERGENT, config.divergentEnable))
     }
 }
 
