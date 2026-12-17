@@ -251,6 +251,7 @@ private fun summary(task: TaskId) = when (task) {
     TaskId.DAILY -> DAILY_SUMMARY
     TaskId.POWER -> POWER_SUMMARY
     TaskId.REDEEM -> REDEEM_SUMMARY
+    TaskId.DIVERGENT -> "差分宇宙"
 }
 
 /** 领奖一步失败，其余照常完成；单个任务就是唯一的一步失败。 */
